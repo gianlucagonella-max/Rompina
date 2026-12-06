@@ -9,10 +9,14 @@ BUTTON_LABEL = "CLICCA QUI"
 LOVE_PHRASE = "TI AMO, DAL TUO ROMPINO"
 HEARTS = "♥  ❤️  ♥  ❤️  ♥"
 
-BG = "#1a0a10"
+BG = "#FFE14A"  # bright yellow
 ROSE = "#ff4d6d"
 CREAM = "#fff5f7"
+INK = "#7a1028"  # readable on yellow
 HEART = "#ff2d55"
+BTN_FONT = "Avenir Next"
+BTN_SIZE_MIN = 32
+BTN_SIZE_MAX = 44
 
 
 class LoveApp:
@@ -32,7 +36,7 @@ class LoveApp:
         self.btn = tk.Button(
             self.container,
             text=BUTTON_LABEL,
-            font=("Avenir Next", 36, "bold"),
+            font=(BTN_FONT, BTN_SIZE_MIN, "bold"),
             fg=CREAM,
             bg=ROSE,
             activeforeground=CREAM,
@@ -56,7 +60,7 @@ class LoveApp:
             self.container,
             text=LOVE_PHRASE,
             font=("Apple Chancery", 48),
-            fg=CREAM,
+            fg=INK,
             bg=BG,
             wraplength=900,
             justify="center",
@@ -70,12 +74,12 @@ class LoveApp:
         )
 
         self._revealed = False
-        self._blink_on = True
-        self._blink_job: str | None = None
+        self._pulse_growing = True
+        self._pulse_job: str | None = None
         self._heart_scale_up = True
         self._heart_job: str | None = None
         self._focus_jobs: list[str] = []
-        self._start_blink()
+        self._start_pulse()
 
         # Enter fullscreen only after the button exists, then force key window focus.
         self.root.update_idletasks()
@@ -110,24 +114,33 @@ class LoveApp:
         except tk.TclError:
             pass
 
-    def _start_blink(self) -> None:
+    def _start_pulse(self) -> None:
+        """Pulse CLICCA QUI via font scale + opacity-like fg fade (tk has no real opacity)."""
         if self._revealed:
             return
-        self._blink_on = not self._blink_on
-        # Simulate flash by toggling fg/bg emphasis
+        self._pulse_growing = not self._pulse_growing
+        size = BTN_SIZE_MAX if self._pulse_growing else BTN_SIZE_MIN
+        # Brighter / fuller when large; softer when small ≈ opacity pulse
+        if self._pulse_growing:
+            fg, bg, pad_x, pad_y = CREAM, ROSE, 48, 26
+        else:
+            fg, bg, pad_x, pad_y = "#ffd0d8", "#e83a5c", 36, 18
         try:
-            if self._blink_on:
-                self.btn.configure(fg=CREAM, bg=ROSE)
-            else:
-                self.btn.configure(fg="#ffb3c1", bg="#7a1f35")
+            self.btn.configure(
+                font=(BTN_FONT, size, "bold"),
+                fg=fg,
+                bg=bg,
+                padx=pad_x,
+                pady=pad_y,
+            )
         except tk.TclError:
             return
-        self._blink_job = self.root.after(420, self._start_blink)
+        self._pulse_job = self.root.after(380, self._start_pulse)
 
-    def _stop_blink(self) -> None:
-        if self._blink_job is not None:
-            self.root.after_cancel(self._blink_job)
-            self._blink_job = None
+    def _stop_pulse(self) -> None:
+        if self._pulse_job is not None:
+            self.root.after_cancel(self._pulse_job)
+            self._pulse_job = None
 
     def _cancel_focus_jobs(self) -> None:
         for job in self._focus_jobs:
@@ -139,7 +152,7 @@ class LoveApp:
 
     def _shutdown(self) -> None:
         self._revealed = True
-        self._stop_blink()
+        self._stop_pulse()
         self._cancel_focus_jobs()
         if self._heart_job is not None:
             try:
@@ -157,7 +170,7 @@ class LoveApp:
         if self._revealed:
             return
         self._revealed = True
-        self._stop_blink()
+        self._stop_pulse()
         self._cancel_focus_jobs()
         self.btn.pack_forget()
         self.phrase.pack(pady=(0, 18))
