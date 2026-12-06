@@ -1,0 +1,56 @@
+#!/bin/bash
+# Launcher for TiAmoRompino.app — double-click in Finder starts the surprise.
+# Prefers Python/tkinter fullscreen; falls back to HTML preview in the browser.
+set -euo pipefail
+
+# Finder launches with a minimal PATH — expand common locations
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:${PATH:-}"
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+RESOURCES="$ROOT/Resources"
+APP_PY="$RESOURCES/app.py"
+HTML="$RESOURCES/index.html"
+
+cd "$RESOURCES" 2>/dev/null || true
+
+run_python() {
+  local py="$1"
+  [[ -x "$py" || -e "$py" ]] || return 1
+  if ! "$py" -c "import tkinter" >/dev/null 2>&1; then
+    return 1
+  fi
+  exec "$py" "$APP_PY"
+}
+
+# Prefer python.org / Homebrew / system python3 with tkinter
+for candidate in \
+  python3 \
+  /opt/homebrew/bin/python3 \
+  /usr/local/bin/python3 \
+  /Library/Frameworks/Python.framework/Versions/Current/bin/python3 \
+  /usr/bin/python3
+do
+  if command -v "$candidate" >/dev/null 2>&1 || [[ -e "$candidate" ]]; then
+    # Resolve command -v when bare name
+    if [[ "$candidate" == */* ]]; then
+      bin="$candidate"
+    else
+      bin="$(command -v "$candidate" 2>/dev/null || true)"
+    fi
+    [[ -n "${bin:-}" ]] || continue
+    if run_python "$bin"; then
+      exit 0
+    fi
+  fi
+done
+
+# Fallback: open the HTML preview (fullscreen after click in-page)
+if [[ -f "$HTML" ]]; then
+  open "$HTML"
+  exit 0
+fi
+
+osascript <<'EOF' 2>/dev/null || true
+display alert "Ti Amo Rompino" message "Serve Python 3 con tkinter, oppure apri preview/index.html nel browser." as critical
+EOF
+exit 1

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CLICCA QUI</title>
+  <style>
+    :root {
+      --bg-deep: #1a0a10;
+      --bg-mid: #3d1524;
+      --rose: #ff4d6d;
+      --rose-soft: #ff8fa3;
+      --cream: #fff5f7;
+      --heart: #ff2d55;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: "Snell Roundhand", "Apple Chancery", "Segoe Script", "Brush Script MT", cursive;
+      background: radial-gradient(ellipse at 50% 30%, var(--bg-mid) 0%, var(--bg-deep) 70%);
+      color: var(--cream);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 20% 80%, rgba(255, 77, 109, 0.15) 0%, transparent 40%),
+        radial-gradient(circle at 80% 20%, rgba(255, 143, 163, 0.12) 0%, transparent 35%);
+      pointer-events: none;
+      animation: breathe 6s ease-in-out infinite;
+    }
+
+    @keyframes breathe {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+
+    .stage {
+      min-height: 100%;
+      width: 100%;
+      display: grid;
+      place-items: center;
+      position: relative;
+      z-index: 1;
+      padding: 2rem;
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      font-family: "Avenir Next", "Nunito", "Helvetica Neue", sans-serif;
+      font-weight: 800;
+      font-size: clamp(1.5rem, 5vw, 3rem);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cream);
+      background: linear-gradient(160deg, var(--rose) 0%, #c9184a 100%);
+      padding: 1.15rem 2.4rem;
+      border-radius: 999px;
+      box-shadow:
+        0 0 0 0 rgba(255, 77, 109, 0.55),
+        0 18px 40px rgba(0, 0, 0, 0.35);
+      animation: blink 0.85s ease-in-out infinite;
+      transition: transform 0.15s ease;
+    }
+
+    .btn:hover {
+      transform: scale(1.04);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    @keyframes blink {
+      0%, 100% {
+        opacity: 1;
+        box-shadow:
+          0 0 0 0 rgba(255, 77, 109, 0.55),
+          0 18px 40px rgba(0, 0, 0, 0.35);
+      }
+      50% {
+        opacity: 0.35;
+        box-shadow:
+          0 0 0 18px rgba(255, 77, 109, 0),
+          0 18px 40px rgba(0, 0, 0, 0.2);
+      }
+    }
+
+    .message {
+      display: none;
+      text-align: center;
+      max-width: 16ch;
+      animation: reveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .message.show {
+      display: block;
+    }
+
+    .message .phrase {
+      font-size: clamp(2.2rem, 8vw, 4.5rem);
+      line-height: 1.25;
+      font-weight: 400;
+      text-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .hearts {
+      margin-top: 1.25rem;
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      letter-spacing: 0.35em;
+      color: var(--heart);
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes reveal {
+      from {
+        opacity: 0;
+        transform: translateY(24px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+
+    .floating-heart {
+      position: fixed;
+      color: var(--rose-soft);
+      font-size: 1.4rem;
+      pointer-events: none;
+      animation: float-up 3.5s linear forwards;
+      z-index: 2;
+      opacity: 0.85;
+    }
+
+    @keyframes float-up {
+      0% {
+        transform: translateY(0) rotate(0deg) scale(0.6);
+        opacity: 0;
+      }
+      15% { opacity: 0.9; }
+      100% {
+        transform: translateY(-110vh) rotate(25deg) scale(1.2);
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <button class="btn" id="clickBtn" type="button" aria-label="CLICCA QUI">CLICCA QUI</button>
+    <div class="message" id="loveMsg" role="status" aria-live="polite">
+      <p class="phrase">TI AMO, DAL TUO ROMPINO</p>
+      <p class="hearts" aria-hidden="true">♥ ❤️ ♥ ❤️ ♥</p>
+    </div>
+  </main>
+
+  <script>
+    const btn = document.getElementById("clickBtn");
+    const msg = document.getElementById("loveMsg");
+
+    function spawnHeart() {
+      const el = document.createElement("span");
+      el.className = "floating-heart";
+      el.textContent = Math.random() > 0.5 ? "♥" : "❤️";
+      el.style.left = Math.random() * 100 + "vw";
+      el.style.bottom = "-2rem";
+      el.style.fontSize = 1 + Math.random() * 1.8 + "rem";
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 3600);
+    }
+
+    btn.addEventListener("click", () => {
+      btn.style.display = "none";
+      msg.classList.add("show");
+      for (let i = 0; i < 18; i++) {
+        setTimeout(spawnHeart, i * 120);
+      }
+      setInterval(spawnHeart, 450);
+      // Try native fullscreen (best effort; may need user gesture / permission)
+      const root = document.documentElement;
+      if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
+      else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+    });
+
+    // Enter fullscreen on first interaction if already open as file
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.fullscreenElement) {
+        document.exitFullscreen();
+      }
+    });
+  </script>
+</body>
+</html>
