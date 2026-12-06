@@ -1,0 +1,13 @@
+{
+  "name": "ti-amo-rompino",
+  "private": true,
+  "version": "2.0.0",
+  "description": "HTML surprise: CLICCA QUI → TI AMO, DAL TUO ROMPINO",
+  "scripts": {
+    "test": "playwright test",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}
