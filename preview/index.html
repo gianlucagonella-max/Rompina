@@ -88,13 +88,13 @@
     }
 
     .btn:active {
-      animation: none;
       transform: scale(0.96);
       opacity: 1;
     }
 
     .btn[hidden] {
       display: none !important;
+      animation: none !important;
     }
 
     /* Clear scale + opacity pulse on CLICCA QUI */
@@ -120,11 +120,16 @@
       text-align: center;
       /* Wide enough for the phrase + a single row of spaced hearts */
       max-width: min(92vw, 22rem);
-      animation: reveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+      /* Visible even if the reveal animation fails to start (Safari). */
+      opacity: 1;
+      transform: none;
     }
 
     .message.show {
       display: block;
+      /* Animation only when shown — never while display:none (Safari can
+         leave fill-mode:both stuck at opacity 0 after a never-started run). */
+      animation: reveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     .message .phrase {
@@ -186,7 +191,7 @@
 <body>
   <main class="stage">
     <button class="btn" id="clickBtn" type="button" aria-label="CLICCA QUI">CLICCA QUI</button>
-    <div class="message" id="loveMsg" role="status" aria-live="polite">
+    <div class="message" id="loveMsg" role="status" aria-live="polite" aria-hidden="true">
       <p class="phrase">TI AMO, DAL TUO ROMPINO</p>
       <p class="hearts" aria-hidden="true">♥ ❤️ ♥ ❤️ ♥</p>
     </div>
@@ -198,7 +203,8 @@
       const msg = document.getElementById("loveMsg");
       if (!btn || !msg) return;
 
-      let revealed = false;
+      // pending → revealing → revealed
+      let state = "pending";
       let heartTimer = null;
 
       function spawnHeart() {
@@ -213,16 +219,37 @@
       }
 
       function revealLove(event) {
-        if (revealed) return;
-        revealed = true;
-        if (event) {
+        if (state !== "pending") return;
+        state = "revealing";
+
+        // Only preventDefault for Space so the page does not scroll; do NOT
+        // preventDefault on pointerup/touchend (that can cancel the click path
+        // on Safari without a successful reveal).
+        if (event && event.type === "keydown" && event.key === " ") {
           event.preventDefault();
-          event.stopPropagation();
+        }
+
+        // Show message FIRST while the button is still pulsing, then hide button.
+        msg.classList.add("show");
+        msg.setAttribute("aria-hidden", "false");
+        // Force a reflow so the reveal animation actually starts when shown.
+        void msg.offsetWidth;
+
+        const shown =
+          msg.classList.contains("show") &&
+          window.getComputedStyle(msg).display !== "none";
+
+        if (!shown) {
+          // Roll back so the user can try again; keep pulsing.
+          state = "pending";
+          msg.classList.remove("show");
+          msg.setAttribute("aria-hidden", "true");
+          return;
         }
 
         btn.hidden = true;
-        btn.style.display = "none";
-        msg.classList.add("show");
+        btn.setAttribute("aria-hidden", "true");
+        state = "revealed";
 
         for (let i = 0; i < 18; i++) {
           setTimeout(spawnHeart, i * 120);
@@ -231,7 +258,7 @@
           heartTimer = setInterval(spawnHeart, 450);
         }
 
-        // Best-effort fullscreen after the message is already visible
+        // Best-effort fullscreen AFTER the message is already visible
         try {
           const root = document.documentElement;
           if (root.requestFullscreen) {
@@ -244,14 +271,13 @@
         }
       }
 
-      // Multiple paths: click, pointer, touch, keyboard, and inline onclick backup
+      // One activation path: click covers mouse + synthesized click after touch.
+      // Keyboard for Enter/Space. No pointerup/touchend preventDefault traps.
       btn.addEventListener("click", revealLove);
-      btn.addEventListener("pointerup", revealLove);
-      btn.addEventListener("touchend", revealLove, { passive: false });
       btn.addEventListener("keydown", function (e) {
         if (e.key === "Enter" || e.key === " ") revealLove(e);
       });
-      // Expose for inline onclick fallback
+      // Inline onclick backup for odd WebView / file:// cases
       window.revealLove = revealLove;
       btn.setAttribute("onclick", "revealLove(event)");
 

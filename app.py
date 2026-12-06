@@ -50,11 +50,16 @@ class LoveApp:
             command=self._on_click,
         )
         self.btn.pack()
-        # Redundant binds: fullscreen on macOS sometimes swallows Button.command
+        # Redundant binds: fullscreen on macOS sometimes swallows Button.command.
+        # Do NOT return "break" — that can cancel Tk's own ButtonUp on Aqua.
         self.btn.bind("<ButtonRelease-1>", self._on_button_event)
         self.btn.bind("<space>", self._on_button_event)
         self.btn.bind("<Return>", self._on_button_event)
         self.btn.bind("<KP_Enter>", self._on_button_event)
+        # Root-level keyboard fallback when the button loses focus after fullscreen.
+        self.root.bind("<space>", self._on_button_event)
+        self.root.bind("<Return>", self._on_button_event)
+        self.root.bind("<KP_Enter>", self._on_button_event)
 
         self.phrase = tk.Label(
             self.container,
@@ -73,12 +78,14 @@ class LoveApp:
             bg=BG,
         )
 
-        self._revealed = False
+        # pending → revealing → revealed
+        self._state = "pending"
         self._pulse_growing = True
         self._pulse_job: str | None = None
         self._heart_scale_up = True
         self._heart_job: str | None = None
         self._focus_jobs: list[str] = []
+        self._reveal_job: str | None = None
         self._start_pulse()
 
         # Enter fullscreen only after the button exists, then force key window focus.
@@ -87,13 +94,14 @@ class LoveApp:
             self.root.attributes("-fullscreen", True)
         except tk.TclError:
             self._maximize_fallback()
-        try:
-            self.root.attributes("-topmost", True)
-        except tk.TclError:
-            pass
+        # Avoid -topmost: on macOS it can steal/break click delivery after press.
         self._focus_jobs.append(self.root.after(30, self._ensure_clickable))
         self._focus_jobs.append(self.root.after(200, self._ensure_clickable))
         self.root.protocol("WM_DELETE_WINDOW", self._shutdown)
+
+    @property
+    def _revealed(self) -> bool:
+        return self._state == "revealed"
 
     def _maximize_fallback(self) -> None:
         """If -fullscreen is unavailable, cover the screen with geometry."""
@@ -105,7 +113,7 @@ class LoveApp:
             self.root.geometry(f"{w}x{h}+0+0")
 
     def _ensure_clickable(self) -> None:
-        if self._revealed:
+        if self._state != "pending":
             return
         try:
             self.root.lift()
@@ -116,7 +124,7 @@ class LoveApp:
 
     def _start_pulse(self) -> None:
         """Pulse CLICCA QUI via font scale + opacity-like fg fade (tk has no real opacity)."""
-        if self._revealed:
+        if self._state != "pending":
             return
         self._pulse_growing = not self._pulse_growing
         size = BTN_SIZE_MAX if self._pulse_growing else BTN_SIZE_MIN
@@ -126,20 +134,25 @@ class LoveApp:
         else:
             fg, bg, pad_x, pad_y = "#ffd0d8", "#e83a5c", 36, 18
         try:
-            self.btn.configure(
-                font=(BTN_FONT, size, "bold"),
-                fg=fg,
-                bg=bg,
-                padx=pad_x,
-                pady=pad_y,
-            )
+            if self.btn.winfo_exists():
+                self.btn.configure(
+                    font=(BTN_FONT, size, "bold"),
+                    fg=fg,
+                    bg=bg,
+                    padx=pad_x,
+                    pady=pad_y,
+                )
         except tk.TclError:
-            return
+            # Keep trying — a transient configure failure must not kill the pulse.
+            pass
         self._pulse_job = self.root.after(380, self._start_pulse)
 
     def _stop_pulse(self) -> None:
         if self._pulse_job is not None:
-            self.root.after_cancel(self._pulse_job)
+            try:
+                self.root.after_cancel(self._pulse_job)
+            except (tk.TclError, ValueError):
+                pass
             self._pulse_job = None
 
     def _cancel_focus_jobs(self) -> None:
@@ -151,9 +164,15 @@ class LoveApp:
         self._focus_jobs.clear()
 
     def _shutdown(self) -> None:
-        self._revealed = True
+        self._state = "revealed"
         self._stop_pulse()
         self._cancel_focus_jobs()
+        if self._reveal_job is not None:
+            try:
+                self.root.after_cancel(self._reveal_job)
+            except (tk.TclError, ValueError):
+                pass
+            self._reveal_job = None
         if self._heart_job is not None:
             try:
                 self.root.after_cancel(self._heart_job)
@@ -162,24 +181,45 @@ class LoveApp:
             self._heart_job = None
         self.root.destroy()
 
-    def _on_button_event(self, _event: object | None = None) -> str | None:
+    def _on_button_event(self, _event: object | None = None) -> None:
         self._on_click()
-        return "break"
 
     def _on_click(self) -> None:
-        if self._revealed:
+        """Arm reveal. Keep pulsing until the deferred show actually succeeds.
+
+        Critical on macOS Aqua: never pack_forget/destroy the Button from inside
+        its own command/ButtonRelease handler — that aborts the rest of the
+        callback and leaves a yellow empty screen (pulse stopped, no message).
+        """
+        if self._state != "pending":
             return
-        self._revealed = True
-        self._stop_pulse()
+        self._state = "revealing"
         self._cancel_focus_jobs()
-        self.btn.pack_forget()
-        self.phrase.pack(pady=(0, 18))
-        self.hearts.pack()
+        # Defer UI swap until Tk finishes the current button event.
+        self._reveal_job = self.root.after_idle(self._show_message)
+
+    def _show_message(self) -> None:
+        self._reveal_job = None
+        if self._state == "revealed":
+            return
         try:
-            self.root.attributes("-topmost", False)
+            self._stop_pulse()
+            if self.btn.winfo_exists():
+                self.btn.pack_forget()
+            self.phrase.pack(pady=(0, 18))
+            self.hearts.pack()
+            self._state = "revealed"
+            self._pulse_hearts()
         except tk.TclError:
-            pass
-        self._pulse_hearts()
+            # If show failed, go back to pending and keep the pulse alive.
+            self._state = "pending"
+            if self._pulse_job is None:
+                self._start_pulse()
+            try:
+                if self.btn.winfo_exists() and not self.btn.winfo_ismapped():
+                    self.btn.pack()
+            except tk.TclError:
+                pass
 
     def _pulse_hearts(self) -> None:
         size = 40 if self._heart_scale_up else 32
