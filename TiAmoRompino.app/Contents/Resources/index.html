@@ -6,11 +6,12 @@
   <title>CLICCA QUI</title>
   <style>
     :root {
-      --bg-deep: #1a0a10;
-      --bg-mid: #3d1524;
+      --bg-yellow: #FFE14A;
+      --bg-yellow-soft: #FFF0A0;
       --rose: #ff4d6d;
       --rose-soft: #ff8fa3;
       --cream: #fff5f7;
+      --ink: #7a1028;
       --heart: #ff2d55;
     }
 
@@ -25,8 +26,8 @@
       width: 100%;
       overflow: hidden;
       font-family: "Snell Roundhand", "Apple Chancery", "Segoe Script", "Brush Script MT", cursive;
-      background: radial-gradient(ellipse at 50% 30%, var(--bg-mid) 0%, var(--bg-deep) 70%);
-      color: var(--cream);
+      background: radial-gradient(ellipse at 50% 35%, var(--bg-yellow-soft) 0%, var(--bg-yellow) 65%);
+      color: var(--ink);
     }
 
     body::before {
@@ -34,8 +35,8 @@
       position: fixed;
       inset: 0;
       background:
-        radial-gradient(circle at 20% 80%, rgba(255, 77, 109, 0.15) 0%, transparent 40%),
-        radial-gradient(circle at 80% 20%, rgba(255, 143, 163, 0.12) 0%, transparent 35%);
+        radial-gradient(circle at 20% 80%, rgba(255, 77, 109, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 80% 20%, rgba(255, 143, 163, 0.1) 0%, transparent 35%);
       pointer-events: none;
       animation: breathe 6s ease-in-out infinite;
     }
@@ -57,8 +58,12 @@
 
     .btn {
       appearance: none;
+      -webkit-appearance: none;
       border: none;
       cursor: pointer;
+      pointer-events: auto;
+      position: relative;
+      z-index: 3;
       font-family: "Avenir Next", "Nunito", "Helvetica Neue", sans-serif;
       font-weight: 800;
       font-size: clamp(1.5rem, 5vw, 3rem);
@@ -70,31 +75,43 @@
       border-radius: 999px;
       box-shadow:
         0 0 0 0 rgba(255, 77, 109, 0.55),
-        0 18px 40px rgba(0, 0, 0, 0.35);
-      animation: blink 0.85s ease-in-out infinite;
-      transition: transform 0.15s ease;
+        0 18px 40px rgba(0, 0, 0, 0.18);
+      animation: pulse-btn 0.9s ease-in-out infinite;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transform-origin: center center;
+      will-change: transform, opacity;
     }
 
     .btn:hover {
-      transform: scale(1.04);
+      animation-duration: 0.7s;
     }
 
     .btn:active {
-      transform: scale(0.97);
+      animation: none;
+      transform: scale(0.96);
+      opacity: 1;
     }
 
-    @keyframes blink {
+    .btn[hidden] {
+      display: none !important;
+    }
+
+    /* Clear scale + opacity pulse on CLICCA QUI */
+    @keyframes pulse-btn {
       0%, 100% {
+        transform: scale(1);
         opacity: 1;
         box-shadow:
-          0 0 0 0 rgba(255, 77, 109, 0.55),
-          0 18px 40px rgba(0, 0, 0, 0.35);
+          0 0 0 0 rgba(255, 77, 109, 0.5),
+          0 18px 40px rgba(0, 0, 0, 0.18);
       }
       50% {
-        opacity: 0.35;
+        transform: scale(1.14);
+        opacity: 0.55;
         box-shadow:
-          0 0 0 18px rgba(255, 77, 109, 0),
-          0 18px 40px rgba(0, 0, 0, 0.2);
+          0 0 0 22px rgba(255, 77, 109, 0),
+          0 22px 48px rgba(0, 0, 0, 0.12);
       }
     }
 
@@ -113,7 +130,8 @@
       font-size: clamp(2.2rem, 8vw, 4.5rem);
       line-height: 1.25;
       font-weight: 400;
-      text-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+      color: var(--ink);
+      text-shadow: 0 4px 18px rgba(255, 255, 255, 0.35);
     }
 
     .hearts {
@@ -142,7 +160,7 @@
 
     .floating-heart {
       position: fixed;
-      color: var(--rose-soft);
+      color: var(--rose);
       font-size: 1.4rem;
       pointer-events: none;
       animation: float-up 3.5s linear forwards;
@@ -173,39 +191,74 @@
   </main>
 
   <script>
-    const btn = document.getElementById("clickBtn");
-    const msg = document.getElementById("loveMsg");
+    (function () {
+      const btn = document.getElementById("clickBtn");
+      const msg = document.getElementById("loveMsg");
+      if (!btn || !msg) return;
 
-    function spawnHeart() {
-      const el = document.createElement("span");
-      el.className = "floating-heart";
-      el.textContent = Math.random() > 0.5 ? "♥" : "❤️";
-      el.style.left = Math.random() * 100 + "vw";
-      el.style.bottom = "-2rem";
-      el.style.fontSize = 1 + Math.random() * 1.8 + "rem";
-      document.body.appendChild(el);
-      setTimeout(() => el.remove(), 3600);
-    }
+      let revealed = false;
+      let heartTimer = null;
 
-    btn.addEventListener("click", () => {
-      btn.style.display = "none";
-      msg.classList.add("show");
-      for (let i = 0; i < 18; i++) {
-        setTimeout(spawnHeart, i * 120);
+      function spawnHeart() {
+        const el = document.createElement("span");
+        el.className = "floating-heart";
+        el.textContent = Math.random() > 0.5 ? "♥" : "❤️";
+        el.style.left = Math.random() * 100 + "vw";
+        el.style.bottom = "-2rem";
+        el.style.fontSize = 1 + Math.random() * 1.8 + "rem";
+        document.body.appendChild(el);
+        setTimeout(function () { el.remove(); }, 3600);
       }
-      setInterval(spawnHeart, 450);
-      // Try native fullscreen (best effort; may need user gesture / permission)
-      const root = document.documentElement;
-      if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
-      else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
-    });
 
-    // Enter fullscreen on first interaction if already open as file
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && document.fullscreenElement) {
-        document.exitFullscreen();
+      function revealLove(event) {
+        if (revealed) return;
+        revealed = true;
+        if (event) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+
+        btn.hidden = true;
+        btn.style.display = "none";
+        msg.classList.add("show");
+
+        for (let i = 0; i < 18; i++) {
+          setTimeout(spawnHeart, i * 120);
+        }
+        if (heartTimer == null) {
+          heartTimer = setInterval(spawnHeart, 450);
+        }
+
+        // Best-effort fullscreen after the message is already visible
+        try {
+          const root = document.documentElement;
+          if (root.requestFullscreen) {
+            root.requestFullscreen().catch(function () {});
+          } else if (root.webkitRequestFullscreen) {
+            root.webkitRequestFullscreen();
+          }
+        } catch (_err) {
+          /* ignore */
+        }
       }
-    });
+
+      // Multiple paths: click, pointer, touch, keyboard, and inline onclick backup
+      btn.addEventListener("click", revealLove);
+      btn.addEventListener("pointerup", revealLove);
+      btn.addEventListener("touchend", revealLove, { passive: false });
+      btn.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") revealLove(e);
+      });
+      // Expose for inline onclick fallback
+      window.revealLove = revealLove;
+      btn.setAttribute("onclick", "revealLove(event)");
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && document.fullscreenElement) {
+          document.exitFullscreen();
+        }
+      });
+    })();
   </script>
 </body>
 </html>
