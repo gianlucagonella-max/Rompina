@@ -118,7 +118,8 @@
     .message {
       display: none;
       text-align: center;
-      max-width: 16ch;
+      /* Wide enough for the phrase + a single row of spaced hearts */
+      max-width: min(92vw, 22rem);
       animation: reveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
@@ -140,6 +141,7 @@
       letter-spacing: 0.35em;
       color: var(--heart);
       animation: pulse 1.4s ease-in-out infinite;
+      white-space: nowrap;
     }
 
     @keyframes reveal {
