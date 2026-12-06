@@ -1,30 +1,13 @@
 """
-Optional py2app freeze — run ON macOS:
+DEPRECATED — the shipping app is HTML-only (Resources/index.html).
 
-  python3 -m pip install --user py2app
-  python3 setup.py py2app
-
-Produces dist/TiAmoRompino.app (more self-contained; still unsigned).
+This py2app recipe pointed at the old tkinter UI and is not used for
+TiAmoRompino.app. Kept only so accidental `python3 setup.py py2app`
+fails clearly instead of packaging the wrong thing.
 """
 
-from setuptools import setup
-
-APP = ["app.py"]
-OPTIONS = {
-    "argv_emulation": False,
-    "plist": {
-        "CFBundleName": "TiAmoRompino",
-        "CFBundleDisplayName": "Ti Amo Rompino",
-        "CFBundleIdentifier": "it.sorpresa.tiamorompino",
-        "CFBundleShortVersionString": "1.0",
-        "CFBundleVersion": "1",
-        "NSHighResolutionCapable": True,
-    },
-}
-
-setup(
-    app=APP,
-    name="TiAmoRompino",
-    options={"py2app": OPTIONS},
-    setup_requires=["py2app"],
+raise SystemExit(
+    "Ti Amo Rompino is HTML-only now. "
+    "Use TiAmoRompino.app (opens preview/index.html via Safari). "
+    "See optional/app-tkinter.py for the unused legacy UI."
 )

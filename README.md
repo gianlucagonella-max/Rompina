@@ -1,54 +1,69 @@
-# Ti Amo Rompino — app Mac
+# Ti Amo Rompino — sorpresa (HTML)
 
-Sorpresa a schermo intero: pulsante lampeggiante **CLICCA QUI**, poi **TI AMO, DAL TUO ROMPINO** con cuori ♥ ❤️.
+Pagina gialla: pulsante lampeggiante **CLICCA QUI** → clic → **TI AMO, DAL TUO ROMPINO** con cuori ♥ ❤️.
 
-L’icona dell’app è un cuore rosa su sfondo bordeaux.
+Tutto in **un solo file HTML/CSS/JS**. Funziona **offline**, senza server e senza Python.
 
-## Come aprirla (semplice)
+## Uso più semplice (qualsiasi browser)
 
-**Opzione A — consigliata:** sul Mac apri `TiAmoRompino.app.tgz` (doppio clic → Estrai), poi **doppio clic** sull’app estratta con l’icona a cuore.
+1. Apri `preview/index.html` (o, nell’app, `TiAmoRompino.app/Contents/Resources/index.html`).
+2. **Doppio clic** sul file, oppure trascinalo in Safari / Chrome / Firefox, oppure `file://…`.
+3. Clicca **CLICCA QUI**.
 
-**Opzione B:** dopo il clone, **doppio clic** su **`TiAmoRompino.app`** (icona a forma di cuore).
+Niente installazione. Niente server. Stesso risultato su Mac/Windows/Linux.
 
-Parte a schermo intero: niente Terminale per l’uso normale.
+`Esc` esce dallo schermo intero (se il browser lo consente).
 
-`Esc` esce dallo schermo intero · `Cmd+Q` chiude.
+## Opzionale: app Mac (solo comodità)
 
-### Se macOS blocca l’apertura (Gatekeeper)
+L’app **non** contiene logica diversa: apre lo **stesso** `index.html` in Safari.
 
-Tasto destro sull’app → **Apri** → conferma.  
-Oppure: **Impostazioni di Sistema → Privacy e sicurezza → Apri comunque**.
+1. **Scarica** [`TiAmoRompino.app.tgz`](./TiAmoRompino.app.tgz) da `main`.
+2. **Doppio clic** sul `.tgz` → Estrai.
+3. **Cancella** ogni vecchia `TiAmoRompino.app`.
+4. **Doppio clic** sulla nuova app (icona cuore).
 
-Solo se ancora non parte, una volta nel Terminale (dalla root del repo):
+### Gatekeeper
+
+Tasto destro → **Apri** → conferma.  
+Oppure: Impostazioni di Sistema → Privacy e sicurezza → **Apri comunque**.
 
 ```bash
-chmod +x TiAmoRompino.app/Contents/MacOS/TiAmoRompino
 xattr -cr TiAmoRompino.app
-./scripts/build-mac-app.sh
+chmod +x TiAmoRompino.app/Contents/MacOS/TiAmoRompino
 ```
 
-Poi di nuovo doppio clic sull’icona.
+### Reinstallazione
 
-### Requisiti
+Se una versione precedente non funzionava:
 
-- Preferibile **Python 3 con tkinter** (`brew install python-tk` se manca).
-- Se Python/tkinter non c’è, l’app apre comunque l’anteprima HTML nel browser.
+1. Chiudi Safari.
+2. **Elimina** la vecchia `TiAmoRompino.app`.
+3. Riscarica `TiAmoRompino.app.tgz` da `main`, estrai, **doppio clic** — oppure apri direttamente `preview/index.html`.
 
-## Anteprima browser (senza installare nulla)
+## Test automatici
 
-Apri `preview/index.html` in Safari/Chrome.
+Verificano `file://` (niente server):
+
+```bash
+npm ci
+npx playwright install --with-deps chromium
+npm test
+```
 
 ## Contenuto
 
 | Percorso | Cosa |
 | --- | --- |
-| `TiAmoRompino.app.tgz` | Archivio pronto (preserva i permessi → doppio clic) |
-| `TiAmoRompino.app/` | App Mac con icona cuore |
-| `icon/AppIcon.icns` | Icona macOS (cuore) |
-| `app.py` | Sorgente fullscreen |
-| `preview/index.html` | Anteprima HTML |
-| `scripts/build-mac-app.sh` | Sistemazione opzionale sul Mac |
+| `preview/index.html` | **La sorpresa** — aprilo nel browser |
+| `TiAmoRompino.app/Contents/Resources/index.html` | Stessa UI (copia sincronizzata) |
+| `TiAmoRompino.app.tgz` | App Mac opzionale → estrai → doppio clic |
+| `TiAmoRompino.app/` | Launcher bash che apre l’HTML in Safari |
+| `optional/app-tkinter.py` | Vecchio tkinter, **non usato** |
+| `tests/e2e/` | Playwright su `file://` |
+| `scripts/build-mac-app.sh` | Sync Resources sul Mac |
 
 ## Nota
 
-App preparata offline, **non firmata** da Apple: al primo avvio può servire “Apri comunque”.
+L’app Mac non è firmata da Apple: al primo avvio può servire “Apri comunque”.  
+Per la sorpresa basta comunque aprire l’HTML nel browser.

@@ -1,0 +1,15 @@
+// @ts-check
+const { defineConfig } = require("@playwright/test");
+
+module.exports = defineConfig({
+  testDir: "tests/e2e",
+  timeout: 30_000,
+  retries: 1,
+  fullyParallel: false,
+  reporter: [["list"], ["json", { outputFile: "test-results/e2e.json" }]],
+  use: {
+    headless: true,
+    viewport: { width: 1280, height: 800 },
+  },
+  projects: [{ name: "chromium", use: { browserName: "chromium" } }],
+});
