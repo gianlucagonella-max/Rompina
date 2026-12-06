@@ -57,8 +57,12 @@
 
     .btn {
       appearance: none;
+      -webkit-appearance: none;
       border: none;
       cursor: pointer;
+      pointer-events: auto;
+      position: relative;
+      z-index: 3;
       font-family: "Avenir Next", "Nunito", "Helvetica Neue", sans-serif;
       font-weight: 800;
       font-size: clamp(1.5rem, 5vw, 3rem);
@@ -73,6 +77,8 @@
         0 18px 40px rgba(0, 0, 0, 0.35);
       animation: blink 0.85s ease-in-out infinite;
       transition: transform 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
 
     .btn:hover {
@@ -81,6 +87,10 @@
 
     .btn:active {
       transform: scale(0.97);
+    }
+
+    .btn[hidden] {
+      display: none !important;
     }
 
     @keyframes blink {
@@ -173,39 +183,74 @@
   </main>
 
   <script>
-    const btn = document.getElementById("clickBtn");
-    const msg = document.getElementById("loveMsg");
+    (function () {
+      const btn = document.getElementById("clickBtn");
+      const msg = document.getElementById("loveMsg");
+      if (!btn || !msg) return;
 
-    function spawnHeart() {
-      const el = document.createElement("span");
-      el.className = "floating-heart";
-      el.textContent = Math.random() > 0.5 ? "♥" : "❤️";
-      el.style.left = Math.random() * 100 + "vw";
-      el.style.bottom = "-2rem";
-      el.style.fontSize = 1 + Math.random() * 1.8 + "rem";
-      document.body.appendChild(el);
-      setTimeout(() => el.remove(), 3600);
-    }
+      let revealed = false;
+      let heartTimer = null;
 
-    btn.addEventListener("click", () => {
-      btn.style.display = "none";
-      msg.classList.add("show");
-      for (let i = 0; i < 18; i++) {
-        setTimeout(spawnHeart, i * 120);
+      function spawnHeart() {
+        const el = document.createElement("span");
+        el.className = "floating-heart";
+        el.textContent = Math.random() > 0.5 ? "♥" : "❤️";
+        el.style.left = Math.random() * 100 + "vw";
+        el.style.bottom = "-2rem";
+        el.style.fontSize = 1 + Math.random() * 1.8 + "rem";
+        document.body.appendChild(el);
+        setTimeout(function () { el.remove(); }, 3600);
       }
-      setInterval(spawnHeart, 450);
-      // Try native fullscreen (best effort; may need user gesture / permission)
-      const root = document.documentElement;
-      if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
-      else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
-    });
 
-    // Enter fullscreen on first interaction if already open as file
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && document.fullscreenElement) {
-        document.exitFullscreen();
+      function revealLove(event) {
+        if (revealed) return;
+        revealed = true;
+        if (event) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+
+        btn.hidden = true;
+        btn.style.display = "none";
+        msg.classList.add("show");
+
+        for (let i = 0; i < 18; i++) {
+          setTimeout(spawnHeart, i * 120);
+        }
+        if (heartTimer == null) {
+          heartTimer = setInterval(spawnHeart, 450);
+        }
+
+        // Best-effort fullscreen after the message is already visible
+        try {
+          const root = document.documentElement;
+          if (root.requestFullscreen) {
+            root.requestFullscreen().catch(function () {});
+          } else if (root.webkitRequestFullscreen) {
+            root.webkitRequestFullscreen();
+          }
+        } catch (_err) {
+          /* ignore */
+        }
       }
-    });
+
+      // Multiple paths: click, pointer, touch, keyboard, and inline onclick backup
+      btn.addEventListener("click", revealLove);
+      btn.addEventListener("pointerup", revealLove);
+      btn.addEventListener("touchend", revealLove, { passive: false });
+      btn.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") revealLove(e);
+      });
+      // Expose for inline onclick fallback
+      window.revealLove = revealLove;
+      btn.setAttribute("onclick", "revealLove(event)");
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && document.fullscreenElement) {
+          document.exitFullscreen();
+        }
+      });
+    })();
   </script>
 </body>
 </html>
